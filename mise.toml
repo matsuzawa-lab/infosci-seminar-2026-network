@@ -2,6 +2,7 @@
 
 [settings]
 lockfile = true
+idiomatic_version_file_enable_tools = []
 pipx.uvx = true
 
 [tools]
@@ -25,6 +26,7 @@ rust = { version = "1.100.0", components = "rustfmt,clippy" }
 jactionlint = "2.6.0"
 shellcheck = "0.11.0"
 taplo = "0.10.0"
+"github:esp-rs/esp-generate" = "2.0.0"
 
 [tasks."setup:node"]
 run = "pnpm install --frozen-lockfile"
@@ -64,6 +66,13 @@ run = [
   "cargo clippy --all-targets --locked -- -D warnings",
 ]
 
+[tasks."lint:codec"]
+dir = "crates/mqtt-codec"
+run = [
+  "cargo fmt --check",
+  "cargo clippy --all-targets --locked -- -D warnings",
+]
+
 [tasks.lint]
 depends = ["lint:*"]
 
@@ -90,6 +99,10 @@ run = "golangci-lint fmt"
 
 [tasks."fix:rust"]
 dir = "handout/rust"
+run = "cargo fmt"
+
+[tasks."fix:codec"]
+dir = "crates/mqtt-codec"
 run = "cargo fmt"
 
 [tasks.fix]
@@ -125,6 +138,10 @@ run = [
   "cargo test --locked --manifest-path rust/Cargo.toml",
   "uv run --locked pytest --lang rust",
 ]
+
+[tasks."test:codec"]
+dir = "crates/mqtt-codec"
+run = "cargo test --locked"
 
 [tasks.test]
 depends = ["test:*"]

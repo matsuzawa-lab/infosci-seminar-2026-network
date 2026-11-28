@@ -2,6 +2,52 @@
 
 lockfile_version = 3
 
+[[tools."github:esp-rs/esp-generate"]]
+version = "2.0.0"
+backend = "github:esp-rs/esp-generate"
+specifiers = ["2.0.0"]
+
+[tools."github:esp-rs/esp-generate"."platforms.linux-arm64"]
+checksum = "sha256:5fe81f9d452227c473d7362213c51ccc7b5365ba24b5579c6d8a3d0c52c0c741"
+checksum_source = "mise-versions"
+url = "https://github.com/esp-rs/esp-generate/releases/download/v2.0.0/esp-generate-aarch64-unknown-linux-gnu.zip"
+url_api = "https://api.github.com/repos/esp-rs/esp-generate/releases/assets/681094908"
+
+[tools."github:esp-rs/esp-generate"."platforms.linux-arm64-musl"]
+checksum = "sha256:5fe81f9d452227c473d7362213c51ccc7b5365ba24b5579c6d8a3d0c52c0c741"
+checksum_source = "mise-versions"
+url = "https://github.com/esp-rs/esp-generate/releases/download/v2.0.0/esp-generate-aarch64-unknown-linux-gnu.zip"
+url_api = "https://api.github.com/repos/esp-rs/esp-generate/releases/assets/681094908"
+
+[tools."github:esp-rs/esp-generate"."platforms.linux-x64"]
+checksum = "sha256:72ac9b601280cbb18bfef798212b7edd37b380e889fa3473b1ef3f52fb41c988"
+checksum_source = "mise-versions"
+url = "https://github.com/esp-rs/esp-generate/releases/download/v2.0.0/esp-generate-x86_64-unknown-linux-gnu.zip"
+url_api = "https://api.github.com/repos/esp-rs/esp-generate/releases/assets/681094464"
+
+[tools."github:esp-rs/esp-generate"."platforms.linux-x64-musl"]
+checksum = "sha256:72ac9b601280cbb18bfef798212b7edd37b380e889fa3473b1ef3f52fb41c988"
+checksum_source = "mise-versions"
+url = "https://github.com/esp-rs/esp-generate/releases/download/v2.0.0/esp-generate-x86_64-unknown-linux-gnu.zip"
+url_api = "https://api.github.com/repos/esp-rs/esp-generate/releases/assets/681094464"
+
+[tools."github:esp-rs/esp-generate"."platforms.macos-arm64"]
+checksum = "sha256:43431ddeefa8f37b7ea1703b4f408d09c7a7655aae5a4ed4e4b8f8c9dab6fdfe"
+url = "https://github.com/esp-rs/esp-generate/releases/download/v2.0.0/esp-generate-aarch64-apple-darwin.zip"
+url_api = "https://api.github.com/repos/esp-rs/esp-generate/releases/assets/681090024"
+
+[tools."github:esp-rs/esp-generate"."platforms.macos-x64"]
+checksum = "sha256:166254a06f77023cf6914696c69814d0803e094681bbf83c3656632e520e42d4"
+checksum_source = "mise-versions"
+url = "https://github.com/esp-rs/esp-generate/releases/download/v2.0.0/esp-generate-x86_64-apple-darwin.zip"
+url_api = "https://api.github.com/repos/esp-rs/esp-generate/releases/assets/681093580"
+
+[tools."github:esp-rs/esp-generate"."platforms.windows-x64"]
+checksum = "sha256:be622038e461646ff3d7aa8bcb6d8bd91f7a86c79a2d32e328f37f52aecc769d"
+checksum_source = "mise-versions"
+url = "https://github.com/esp-rs/esp-generate/releases/download/v2.0.0/esp-generate-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/esp-rs/esp-generate/releases/assets/681096449"
+
 [[tools."github:esp-rs/espflash"]]
 version = "4.7.0"
 backend = "github:esp-rs/espflash"

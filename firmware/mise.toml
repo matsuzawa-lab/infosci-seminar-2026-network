@@ -1,0 +1,30 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
+[env]
+RUSTUP_TOOLCHAIN = "esp"
+_.source = { path = "{{env.HOME}}/export-esp.sh", tools = true }
+_.file = ".env"
+
+[tasks."firmware:toolchain"]
+run = "espup install --targets esp32s3 --toolchain-version ${ESP_TOOLCHAIN_VERSION:-1.97.0.0}"
+
+[tasks."firmware:build"]
+env = { DEVICE_ID = "00" }
+run = "cargo build --release"
+
+[tasks."firmware:lint"]
+env = { DEVICE_ID = "00" }
+run = ["cargo fmt --check", "cargo clippy --release -- -D warnings"]
+
+[tasks."firmware:fix"]
+run = "cargo fmt"
+
+[tasks."firmware:flash"]
+usage = 'arg "<id>" help="Device ID such as 03"'
+run = [
+  'DEVICE_ID="${usage_id}" cargo build --release',
+  "espflash flash --chip esp32s3 target/xtensa-esp32s3-none-elf/release/firmware",
+]
+
+[tasks."firmware:monitor"]
+run = "espflash monitor --chip esp32s3"
