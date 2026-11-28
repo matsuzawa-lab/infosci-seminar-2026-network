@@ -61,3 +61,6 @@ run = "pnpm --filter @infosci-seminar-2026-network/docs check"
 
 [tasks."docs:build"]
 run = "pnpm --filter @infosci-seminar-2026-network/docs build"
+
+[tasks."lint:actions"]
+run = "jactionlint"
