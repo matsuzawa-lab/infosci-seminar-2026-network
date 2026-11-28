@@ -1,0 +1,1 @@
+exclude = [".mise/**", "**/node_modules/**", "**/target/**"]

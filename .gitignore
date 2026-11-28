@@ -517,20 +517,3 @@ mise.*.local.toml
 
 *.pcap
 *.pcapng
-
-### OS
-
-.DS_Store
-._*
-Thumbs.db
-Desktop.ini
-$RECYCLE.BIN/
-*~
-
-### Editors
-
-.idea/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-*.swp

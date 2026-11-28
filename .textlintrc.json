@@ -1,0 +1,19 @@
+{
+  "plugins": {
+    "@textlint/markdown": {
+      "extensions": [".md"]
+    },
+    "mdx": {
+      "extensions": [".mdx"]
+    }
+  },
+  "rules": {
+    "preset-ja-technical-writing": true,
+    "preset-ja-spacing": {
+      "ja-space-between-half-and-full-width": {
+        "space": "never"
+      }
+    },
+    "preset-jtf-style": true
+  }
+}

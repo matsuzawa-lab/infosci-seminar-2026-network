@@ -25,3 +25,39 @@ rust = { version = "1.100.0", components = "rustfmt,clippy" }
 jactionlint = "2.6.0"
 shellcheck = "0.11.0"
 taplo = "0.10.0"
+
+[tasks.setup]
+run = "pnpm install --frozen-lockfile"
+
+[tasks."lint:markdown"]
+run = "pnpm exec markdownlint-cli2"
+
+[tasks."lint:text"]
+run = "pnpm exec textlint \"docs/src/content/**/*.{md,mdx}\""
+
+[tasks."lint:toml"]
+run = "taplo fmt --check"
+
+[tasks.lint]
+depends = ["lint:*"]
+
+[tasks."fix:markdown"]
+run = "pnpm exec markdownlint-cli2 --fix"
+
+[tasks."fix:text"]
+run = "pnpm exec textlint --fix \"docs/src/content/**/*.{md,mdx}\""
+
+[tasks."fix:toml"]
+run = "taplo fmt"
+
+[tasks.fix]
+depends = ["fix:*"]
+
+[tasks."docs:dev"]
+run = "pnpm --filter @cores3-mqtt-handson/docs dev"
+
+[tasks."docs:check"]
+run = "pnpm --filter @cores3-mqtt-handson/docs check"
+
+[tasks."docs:build"]
+run = "pnpm --filter @cores3-mqtt-handson/docs build"
