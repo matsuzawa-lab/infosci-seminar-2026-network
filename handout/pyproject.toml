@@ -1,0 +1,50 @@
+[project]
+name = "handout"
+version = "0.0.0"
+requires-python = ">=3.10"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+python-preference = "only-system"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "COM812",
+  "CPY001",
+  "D203",
+  "D213",
+  "D400",
+  "D415",
+  "INP001",
+  "RUF001",
+  "RUF002",
+  "RUF003",
+  "T201",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["conftest", "fake_broker"]
+
+[tool.ruff.lint.per-file-ignores]
+"python/template.py" = ["ARG001", "FIX002", "TD002", "TD003"]
+"{conftest.py,tests/**}" = ["PLR2004", "PYI034", "S101", "S603", "S607"]
+
+[tool.ty.environment]
+python-version = "3.10"
+extra-paths = ["tests"]
+
+[tool.ty.rules]
+all = "error"

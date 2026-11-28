@@ -27,7 +27,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-mise
         with:
-          tools: node pnpm taplo jactionlint shellcheck
-      - run: ./bin/mise run setup
-      - run: ./bin/mise run lint
-      - run: ./bin/mise run docs:check
+          tools: >-
+            node pnpm taplo jactionlint shellcheck
+            python uv ruff ty pipx:clang-format
+            go golangci-lint rust
+      - run: mise run setup
+      - run: mise run lint
+      - run: mise run docs:check

@@ -26,8 +26,15 @@ jactionlint = "2.6.0"
 shellcheck = "0.11.0"
 taplo = "0.10.0"
 
-[tasks.setup]
+[tasks."setup:node"]
 run = "pnpm install --frozen-lockfile"
+
+[tasks."setup:python"]
+dir = "handout"
+run = "uv sync --locked"
+
+[tasks.setup]
+depends = ["setup:*"]
 
 [tasks."lint:markdown"]
 run = "pnpm exec markdownlint-cli2"
@@ -37,6 +44,25 @@ run = "pnpm exec textlint \"docs/src/content/**/*.{md,mdx}\""
 
 [tasks."lint:toml"]
 run = "taplo fmt --check"
+
+[tasks."lint:python"]
+dir = "handout"
+run = ["ruff format --check .", "ruff check .", "ty check"]
+
+[tasks."lint:c"]
+dir = "handout/c"
+run = "clang-format --dry-run --Werror solution.c template.c"
+
+[tasks."lint:go"]
+dir = "handout/go"
+run = "golangci-lint run"
+
+[tasks."lint:rust"]
+dir = "handout/rust"
+run = [
+  "cargo fmt --check",
+  "cargo clippy --all-targets --locked -- -D warnings",
+]
 
 [tasks.lint]
 depends = ["lint:*"]
@@ -49,6 +75,22 @@ run = "pnpm exec textlint --fix \"docs/src/content/**/*.{md,mdx}\""
 
 [tasks."fix:toml"]
 run = "taplo fmt"
+
+[tasks."fix:python"]
+dir = "handout"
+run = ["ruff format .", "ruff check --fix ."]
+
+[tasks."fix:c"]
+dir = "handout/c"
+run = "clang-format -i solution.c template.c"
+
+[tasks."fix:go"]
+dir = "handout/go"
+run = "golangci-lint fmt"
+
+[tasks."fix:rust"]
+dir = "handout/rust"
+run = "cargo fmt"
 
 [tasks.fix]
 depends = ["fix:*"]
@@ -64,3 +106,25 @@ run = "pnpm --filter @infosci-seminar-2026-network/docs build"
 
 [tasks."lint:actions"]
 run = "jactionlint"
+
+[tasks."test:python"]
+dir = "handout"
+run = "uv run --locked pytest --lang python"
+
+[tasks."test:c"]
+dir = "handout"
+run = "uv run --locked pytest --lang c"
+
+[tasks."test:go"]
+dir = "handout"
+run = ["go -C go test ./...", "uv run --locked pytest --lang go"]
+
+[tasks."test:rust"]
+dir = "handout"
+run = [
+  "cargo test --locked --manifest-path rust/Cargo.toml",
+  "uv run --locked pytest --lang rust",
+]
+
+[tasks.test]
+depends = ["test:*"]

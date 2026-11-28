@@ -1,0 +1,23 @@
+version: "2"
+
+linters:
+  default: all
+  disable:
+    - depguard
+    - exhaustruct
+    - exhaustruct_v5
+    - gomodguard
+    - testpackage
+    - varnamelen
+    - wsl
+  settings:
+    gosec:
+      excludes:
+        - G704
+
+formatters:
+  enable:
+    - gci
+    - gofmt
+    - gofumpt
+    - goimports
