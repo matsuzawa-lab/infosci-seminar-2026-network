@@ -509,6 +509,7 @@ dkms.conf
 ### Project
 
 !bin/mise.cmd
+!go.mod
 
 .mise/*
 !.mise/locks/
