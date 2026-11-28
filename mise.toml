@@ -1,0 +1,27 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
+[settings]
+lockfile = true
+pipx.uvx = true
+
+[tools]
+node = "26.13.1"
+pnpm = "12.23.0"
+
+python = "3.15.2"
+uv = "0.13.10"
+ruff = "0.17.6"
+ty = "0.0.112"
+
+"pipx:clang-format" = "23.1.5"
+
+go = "1.27.4"
+golangci-lint = "2.15.0"
+
+rust = { version = "1.100.0", components = "rustfmt,clippy" }
+"github:esp-rs/espup" = "0.19.0"
+"github:esp-rs/espflash" = "4.7.0"
+
+jactionlint = "2.6.0"
+shellcheck = "0.11.0"
+taplo = "0.10.0"
