@@ -4,7 +4,7 @@ import { defineConfig } from "astro/config";
 
 export default defineConfig({
   site: "https://matsuzawa-lab.github.io",
-  base: "/cores3-mqtt-handson",
+  base: "/infosci-seminar-2026-network",
   integrations: [
     starlight({
       title: "2026年度情報科学ゼミナール ネットワーク回",
@@ -16,7 +16,7 @@ export default defineConfig({
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/matsuzawa-lab/cores3-mqtt-handson",
+          href: "https://github.com/matsuzawa-lab/infosci-seminar-2026-network",
         },
       ],
       sidebar: [],

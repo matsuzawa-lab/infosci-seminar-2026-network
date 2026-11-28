@@ -54,10 +54,10 @@ run = "taplo fmt"
 depends = ["fix:*"]
 
 [tasks."docs:dev"]
-run = "pnpm --filter @cores3-mqtt-handson/docs dev"
+run = "pnpm --filter @infosci-seminar-2026-network/docs dev"
 
 [tasks."docs:check"]
-run = "pnpm --filter @cores3-mqtt-handson/docs check"
+run = "pnpm --filter @infosci-seminar-2026-network/docs check"
 
 [tasks."docs:build"]
-run = "pnpm --filter @cores3-mqtt-handson/docs build"
+run = "pnpm --filter @infosci-seminar-2026-network/docs build"
