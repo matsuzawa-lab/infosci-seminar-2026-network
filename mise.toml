@@ -5,6 +5,9 @@ lockfile = true
 idiomatic_version_file_enable_tools = []
 pipx.uvx = true
 
+[env]
+_.file = ".env"
+
 [tools]
 node = "26.13.1"
 pnpm = "12.23.0"
@@ -72,6 +75,9 @@ run = [
   "cargo fmt --check",
   "cargo clippy --all-targets --locked -- -D warnings",
 ]
+
+[tasks."lint:shell"]
+run = "shellcheck infra/rpi/setup.sh infra/rpi/ap-watchdog.sh"
 
 [tasks.lint]
 depends = ["lint:*"]
@@ -145,3 +151,13 @@ run = "cargo test --locked"
 
 [tasks.test]
 depends = ["test:*"]
+
+[tasks."rpi:setup"]
+run = [
+  'ssh "${RPI_HOST}" rm -rf /tmp/ws-rpi',
+  'scp -q -r infra/rpi "${RPI_HOST}:/tmp/ws-rpi"',
+  'ssh -o ExitOnForwardFailure=yes -R 1080 "${RPI_HOST}" "sudo WIFI_SSID=${WIFI_SSID} WIFI_PASSWORD=${WIFI_PASSWORD} APT_PROXY=socks5h://localhost:1080 bash /tmp/ws-rpi/setup.sh"',
+]
+
+[tasks.broker]
+run = "mosquitto -c infra/rpi/workshop.conf -v"

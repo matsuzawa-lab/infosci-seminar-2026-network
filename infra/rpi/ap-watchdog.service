@@ -1,0 +1,11 @@
+[Unit]
+Description=Remove stale Wi-Fi stations that no longer answer ARP
+After=NetworkManager.service
+
+[Service]
+ExecStart=/usr/local/bin/ap-watchdog
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

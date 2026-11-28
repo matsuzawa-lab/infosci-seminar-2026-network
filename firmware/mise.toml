@@ -3,7 +3,6 @@
 [env]
 RUSTUP_TOOLCHAIN = "esp"
 _.source = { path = "{{env.HOME}}/export-esp.sh", tools = true }
-_.file = ".env"
 
 [tasks."firmware:toolchain"]
 run = "espup install --targets esp32s3 --toolchain-version ${ESP_TOOLCHAIN_VERSION:-1.97.0.0}"
@@ -20,11 +19,15 @@ run = ["cargo fmt --check", "cargo clippy --release -- -D warnings"]
 run = "cargo fmt"
 
 [tasks."firmware:flash"]
-usage = 'arg "<id>" help="Device ID such as 03"'
+usage = '''
+arg "<id>" help="Device ID such as 03"
+flag "--port <port>" help="Serial port of the device"
+'''
 run = [
   'DEVICE_ID="${usage_id}" cargo build --release',
-  "espflash flash --chip esp32s3 target/xtensa-esp32s3-none-elf/release/firmware",
+  'espflash flash --chip esp32s3 ${usage_port:+--port "$usage_port"} target/xtensa-esp32s3-none-elf/release/firmware',
 ]
 
 [tasks."firmware:monitor"]
-run = "espflash monitor --chip esp32s3"
+usage = 'flag "--port <port>" help="Serial port of the device"'
+run = 'espflash monitor --chip esp32s3 ${usage_port:+--port "$usage_port"}'
