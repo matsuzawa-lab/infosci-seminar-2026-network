@@ -77,7 +77,7 @@ run = [
 ]
 
 [tasks."lint:shell"]
-run = "shellcheck infra/rpi/setup.sh infra/rpi/ap-watchdog.sh"
+run = "shellcheck infra/rpi/setup.sh infra/rpi/ap-watchdog.sh infra/mac/netem.sh"
 
 [tasks.lint]
 depends = ["lint:*"]

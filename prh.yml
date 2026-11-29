@@ -1,0 +1,20 @@
+version: 1
+rules:
+  - expected: Rawソケット
+    pattern: 生ソケット
+  - expected: ファームウェア
+    pattern: /ファーム(?!ウェア)/
+  - expected: サーバー
+    pattern: /サーバ(?!ー)/
+  - expected: ブローカー
+    pattern: /ブローカ(?!ー)/
+  - expected: ユーザー
+    pattern: /ユーザ(?!ー)/
+  - expected: Wi-Fi
+    pattern: /\b(?:WiFi|Wifi|wifi|WIFI)\b/
+  - expected: GitHub
+    pattern: /\bGithub\b/
+  - expected: Wireshark
+    pattern: /\b(?:wireshark|WireShark)\b/
+  - expected: CoreS3
+    pattern: /\b(?:Cores3|coreS3|cores3)\b/

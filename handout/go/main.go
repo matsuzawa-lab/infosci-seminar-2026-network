@@ -1,4 +1,4 @@
-// MQTT 3.1.1のCONNECTとPUBLISHを生のTCPソケットで送るクライアント（解答例）。
+// MQTT 3.1.1のCONNECTとPUBLISHをRawなTCPソケットで送るクライアント（解答例）。
 //
 // 使い方: go run . <host> <port> <client-id> <topic> <message>
 package main
@@ -82,7 +82,7 @@ func encodeString(value string) ([]byte, error) {
 	return append(binary.BigEndian.AppendUint16(nil, uint16(length)), value...), nil
 }
 
-// buildPacket は固定ヘッダ（パケット種別とRemaining Length）を付けてパケットにする。
+// buildPacket は固定ヘッダ（制御パケットの種類とRemaining Length）を付けて制御パケットにする。
 func buildPacket(packetType byte, body []byte) ([]byte, error) {
 	remainingLength, err := encodeRemainingLength(len(body))
 	if err != nil {
@@ -94,7 +94,7 @@ func buildPacket(packetType byte, body []byte) ([]byte, error) {
 	return append(packet, body...), nil
 }
 
-// buildConnect はCONNECTパケットを組み立てる。
+// buildConnect はCONNECTの制御パケットを組み立てる。
 func buildConnect(clientID string) ([]byte, error) {
 	protocolName, err := encodeString("MQTT")
 	if err != nil {
@@ -115,7 +115,7 @@ func buildConnect(clientID string) ([]byte, error) {
 	return buildPacket(packetConnect, body)
 }
 
-// buildPublish はQoS 0のPUBLISHパケットを組み立てる。
+// buildPublish はQoS 0のPUBLISHの制御パケットを組み立てる。
 // 可変ヘッダはトピック名（長さ付き文字列）だけで、ペイロードはメッセージのバイト列そのもの。
 func buildPublish(topic, message string) ([]byte, error) {
 	topicName, err := encodeString(topic)

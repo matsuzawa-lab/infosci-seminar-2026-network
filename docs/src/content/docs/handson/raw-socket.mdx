@@ -1,0 +1,462 @@
+---
+title: RawソケットでMQTTを送る
+description: TCPソケットでCONNECTとPUBLISHのバイト列を組み立てて送る
+sidebar:
+  order: 3
+---
+
+import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import cSolution from '../../../../../handout/c/solution.c?raw';
+import cTemplate from '../../../../../handout/c/template.c?raw';
+import goSolution from '../../../../../handout/go/main.go?raw';
+import pySolution from '../../../../../handout/python/solution.py?raw';
+import pyTemplate from '../../../../../handout/python/template.py?raw';
+import rustSolution from '../../../../../handout/rust/src/main.rs?raw';
+
+MQTTのライブラリは使わずに、授業で書いたのと同じTCPソケットでMQTTの[制御パケット](glossary:制御パケット)を送ります。
+送ったメッセージが自分のCoreS3の画面に表示されれば成功です。
+
+## まず既製のクライアントで送る
+
+まず、`mosquitto_pub`で自分のCoreS3に`hi`を送ってみます。
+`03`は自分のCoreS3のIDに置き換えてください。
+
+```sh
+mosquitto_pub -h 192.168.50.2 -t ws/03/hello -m hi
+```
+
+画面のメッセージ欄に`ws/03/hello hi`と表示されれば、Wi-Fi、[ブローカー](glossary:ブローカー)、[トピック](glossary:トピック)、CoreS3の画面までがつながっています。
+表示されないときは、課題を始める前に講師を呼んでください。
+この課題では、今の送信を自分のコードで再現します。
+
+## プログラムの流れ
+
+課題のプログラムは、次の順に制御パケットをやりとりします。
+Remaining Lengthと文字列のエンコード、PUBLISHの組み立てを実装します。ほかは用意済みです。
+
+```mermaid
+sequenceDiagram
+  participant pc as 受講者のPC
+  participant broker as ブローカー
+  participant cores3 as CoreS3
+  pc->>broker: TCPで接続
+  pc->>broker: CONNECT
+  broker->>pc: CONNACK（リターンコード0）
+  rect rgba(255, 180, 0, 0.2)
+    pc->>broker: PUBLISH ws/03/hello（ここを実装します）
+  end
+  broker->>cores3: PUBLISH ws/03/hello
+  pc->>broker: DISCONNECT
+```
+
+## TCPの上でメッセージを区切る
+
+TCPは[バイトストリーム](glossary:バイトストリーム)で、送った単位のまま相手に届くとは限りません。
+`send`を2回呼んでも1回の`recv`でまとめて届くことも、1回の`send`が2回の`recv`に分かれて届くこともあります。
+そのため、TCPの上で動くプロトコルは、メッセージの区切りを自分で決める必要があります。
+
+| プロトコル | 区切り方 |
+| --- | --- |
+| HTTP/1.1 | ヘッダは空行で区切る。本文の長さは`Content-Length`やchunked転送で示す |
+| MQTT | 固定ヘッダのRemaining Lengthで、残りのバイト数を示す |
+
+MQTTを受け取る側は、次の順に読めば制御パケットを1つずつ取り出せます。
+
+1. 1バイト読み、制御パケットの種類を知る
+2. [最上位ビット](glossary:最上位ビット)が0のバイトが来るまで読み、Remaining Lengthを知る
+3. Remaining Lengthのバイト数がそろうまで読む
+
+課題の`recv_exact`は、3つ目の「そろうまで読む」をするための関数です。
+`recv`は、頼んだバイト数より少なく返すことがあるので、ループで読み足しています。
+
+## 実装する3つの関数
+
+### Remaining Lengthのエンコード
+
+固定ヘッダの2バイト目からは、残りのバイト数（Remaining Length）が入ります。
+1〜4バイトの可変長で、各バイトの下位7ビットに値を入れ、続きがあるときは最上位ビットを1にします。
+値は下位の7ビットから順に並べます（[リトルエンディアン](glossary:リトルエンディアン)）。
+
+可変ヘッダと[ペイロード](glossary:ペイロード)の合計が127バイト以下なら、長さは1バイトで済みます。
+トピックが`ws/03/hello`の[QoS](glossary:QoS) 0のPUBLISHなら、トピックの長さとトピック名で13バイト使うので、メッセージが114バイトまでなら1バイトです。
+4バイト使うと、最大で268,435,455バイト（約256MB）まで表せます。
+固定の4バイトにするより、小さいメッセージで3バイト節約できるのがこの形式の狙いです。
+
+たとえば321は、二進数で`1 0100 0001`です。
+下位7ビットの`100 0001`（0x41）に続きがある印の0x80を足して`c1`、残りの`10`が`02`になります。
+
+| 長さ | エンコード結果 |
+| --- | --- |
+| 0 | `00` |
+| 127 | `7f` |
+| 128 | `80 01` |
+| 321 | `c1 02` |
+| 16383 | `ff 7f` |
+| 16384 | `80 80 01` |
+
+### 長さ付き文字列のエンコード
+
+トピック名などの文字列は、[UTF-8](glossary:UTF-8)のバイト列の前に2バイトの[ビッグエンディアン](glossary:ビッグエンディアン)で長さを付けます。
+長さは文字数ではなくバイト数です。
+`あ`はUTF-8で3バイトなので、長さは`00 03`です。
+2バイトで表すので、1つの文字列は最大65,535バイトです。
+
+| 文字列 | エンコード結果 |
+| --- | --- |
+| `MQTT` | `00 04 4d 51 54 54` |
+| `あ` | `00 03 e3 81 82` |
+
+### PUBLISHの組み立て
+
+QoS 0のPUBLISHは、次の3つを並べたものです。
+
+| 部分 | 中身 |
+| --- | --- |
+| 固定ヘッダ | `30`の後にRemaining Length |
+| 可変ヘッダ | トピック名（長さ付き文字列） |
+| ペイロード | メッセージのバイト列そのもの（長さは付けない） |
+
+ペイロードに長さを付けないのは、Remaining Lengthからトピック名の分を引けば長さが分かるからです。
+ペイロードの中身はただのバイト列で、MQTTは文字コードや形式を決めていません。
+実際のシステムでは、JSONやProtocol Buffersなどで中身を表すことが多いです。
+
+トピックが`ws/03/hello`、メッセージが`hi`のときは次のようになります。
+1行が4バイトです。
+
+```mermaid
+packet
+title PUBLISH（QoS 0）
+0-7: "30"
+8-15: "0f（残り15）"
+16-31: "00 0b（トピックの長さ11）"
+32-119: "ws/03/hello"
+120-135: "hi"
+```
+
+## 課題のファイル
+
+使う言語のタブを選んでください。選んだ言語は、ほかのページのタブにも反映されます。
+
+<Tabs syncKey="lang">
+<TabItem label="Python">
+
+`handout/python/template.py`を編集します。
+
+<Code code={pyTemplate} lang="python" title="handout/python/template.py" />
+
+</TabItem>
+<TabItem label="C">
+
+`handout/c/template.c`を編集します。
+WindowsではWSLを使うか、`clang`に`-lws2_32`を付けてビルドします。
+
+<Code code={cTemplate} lang="c" title="handout/c/template.c" />
+
+</TabItem>
+<TabItem label="Go">
+
+Goの穴埋め課題はありません。
+Pythonの課題を参考にして、`net.Dial`でゼロから書いてみてください。
+
+</TabItem>
+<TabItem label="Rust">
+
+Rustの穴埋め課題はありません。
+Pythonの課題を参考にして、`std::net::TcpStream`でゼロから書いてみてください。
+
+</TabItem>
+</Tabs>
+
+## ヒント
+
+手が止まったら、使う言語のタブで上から順に開いてください。
+ヒント1は使う道具、ヒント2は処理の手順です。
+それでも進まないときは、このページの最後にある解答を見てください。
+
+<Tabs syncKey="lang">
+<TabItem label="Python">
+
+<details>
+<summary>ここを開くとヒント1（Pythonでのバイト列の扱い方）が表示されます。</summary>
+
+- 1バイトの値からバイト列を作る：`bytes([0x30])`
+- 整数を2バイトのビッグエンディアンにする：`(4).to_bytes(2, "big")`は`b"\x00\x04"`
+- 文字列をUTF-8のバイト列にする：`"あ".encode()`は`b"\xe3\x81\x82"`
+- バイト数を数える：`len("あ".encode())`は3。`len("あ")`は文字数の1なので注意します
+- バイト列をつなげる：`b"\x00\x04" + b"MQTT"`
+- 1バイトずつ追加する：`buf = bytearray()`で空の列を作り、`buf.append(0x80)`で追加します
+- 下位7ビットを取り出す：`length % 128`
+- 7ビット右にずらす：`length // 128`
+- 最上位ビットを1にする：`digit + 128`
+
+</details>
+
+<details>
+<summary>ここを開くとヒント2（Pythonでの処理の手順）が表示されます。</summary>
+
+`encode_remaining_length`は、次の手順で書けます。
+
+1. 空の`bytearray`を用意する
+2. `length`の下位7ビットを`digit`として取り出し、`length`を7ビット右にずらす
+3. ずらしたあとの`length`が0でなければ、まだ続きがあるので`digit`の最上位ビットを1にする
+4. `digit`を`bytearray`に追加する
+5. `length`が0になるまで2〜4を繰り返す。`length`が最初から0のときも、`00`を1バイト追加する
+
+`encode_string`は、次の手順です。
+
+1. 文字列をUTF-8のバイト列にする
+2. そのバイト数を2バイトのビッグエンディアンにする
+3. 長さ、バイト列の順につなげる
+
+`build_publish`は、次の手順です。
+
+1. トピック名を`encode_string`で長さ付き文字列にする
+2. メッセージをUTF-8のバイト列にする。長さは付けない
+3. 2つをつなげたものを本体として、`build_packet(PACKET_PUBLISH, 本体)`を返す
+
+</details>
+
+</TabItem>
+<TabItem label="C">
+
+<details>
+<summary>ここを開くとヒント1（Cでのバイト列の扱い方）が表示されます。</summary>
+
+- 1バイトずつ書き込む：`out[n++] = 値;`と書き、`n`で書き込んだバイト数を数えます
+- 下位7ビットを取り出す：`length % 128`
+- 7ビット右にずらす：`length / 128`
+- 最上位ビットを1にする：`digit + 128`
+- 2バイトのビッグエンディアンにする：上位は`len >> 8`、下位は`len & 0xFF`
+- 文字列のバイト数を数える：`strlen(value)`。UTF-8の文字列なら、文字数ではなくバイト数が返ります
+- バイト列をコピーする：`memcpy(out + 2, value, len);`
+- `-Wconversion`の警告が出たら、`uint8_t`に入れる値を`(uint8_t)`でキャストします
+
+</details>
+
+<details>
+<summary>ここを開くとヒント2（Cでの処理の手順）が表示されます。</summary>
+
+`encode_remaining_length`は、次の手順で書けます。
+
+1. `length`が`MAX_REMAINING_LENGTH`を超えていたら0を返す
+2. `length`の下位7ビットを`digit`として取り出し、`length`を7ビット右にずらす
+3. ずらしたあとの`length`が0でなければ、`digit`の最上位ビットを1にする
+4. `digit`を`out[n++]`に書き込む
+5. `length`が0になるまで2〜4を繰り返し、最後に`n`を返す。`length`が最初から0のときも、`00`を1バイト書き込む
+
+`encode_string`は、次の手順です。
+
+1. `strlen`でバイト数を数え、`MAX_STRING_LENGTH`を超えていたら0を返す
+2. `out[0]`と`out[1]`に、バイト数をビッグエンディアンで書き込む
+3. `out + 2`から文字列のバイト列を`memcpy`でコピーし、バイト数に2を足した値を返す
+
+`build_publish`は、`build_connect`と同じ形で書けます。
+
+1. `static uint8_t body[MAX_BODY_SIZE];`を用意する
+2. `encode_string(topic, body)`でトピック名を書き込み、書いたバイト数を`n`とする
+3. メッセージが`body`に入りきるかを確かめてから、`body + n`に`memcpy`でコピーする
+4. `build_packet(PACKET_PUBLISH, body, n + メッセージのバイト数, out)`を返す
+
+</details>
+
+</TabItem>
+<TabItem label="Go">
+
+<details>
+<summary>ここを開くとヒント1（Goでのバイト列の扱い方）が表示されます。</summary>
+
+- バイト列を作る：`[]byte{0x30}`
+- バイト列に追加する：`buf = append(buf, 0x80)`、`buf = append(buf, other...)`
+- 整数を2バイトのビッグエンディアンで追加する：`binary.BigEndian.AppendUint16(buf, uint16(n))`
+- 文字列をバイト列にする：`[]byte(s)`。`len(s)`は文字数ではなくバイト数です
+- 接続する：`net.Dial("tcp", net.JoinHostPort(host, port))`
+- 送る：`conn.Write(packet)`
+- 決まったバイト数を受け取る：`io.ReadFull(conn, buf)`
+
+処理の手順は、Pythonのタブのヒント2と同じです。
+
+</details>
+
+</TabItem>
+<TabItem label="Rust">
+
+<details>
+<summary>ここを開くとヒント1（Rustでのバイト列の扱い方）が表示されます。</summary>
+
+- バイト列を作る：`let mut buf: Vec<u8> = Vec::new();`
+- 1バイト追加する：`buf.push(0x80);`
+- バイト列を追加する：`buf.extend_from_slice(other);`
+- 整数を2バイトのビッグエンディアンにする：`n.to_be_bytes()`。`n`は`u16`にしておきます
+- `usize`を`u16`に変換する：`u16::try_from(len)`。収まらないときはエラーになります
+- 文字列をバイト列にする：`s.as_bytes()`。`s.len()`は文字数ではなくバイト数です
+- 接続する：`TcpStream::connect((host, port))`
+- 送る：`stream.write_all(&packet)`
+- 決まったバイト数を受け取る：`stream.read_exact(&mut buf)`
+
+処理の手順は、Pythonのタブのヒント2と同じです。
+
+</details>
+
+</TabItem>
+</Tabs>
+
+## 途中で確かめる
+
+実機で試す前に、エンコードの関数だけを確かめられます。
+Pythonなら、`handout/python`で次のコマンドを実行します。
+
+```sh
+python3 -c 'import template as t; print(t.encode_remaining_length(128).hex(" "))'
+python3 -c 'import template as t; print(t.encode_string("あ").hex(" "))'
+```
+
+`80 01`と`00 03 e3 81 82`が表示されれば、2つの関数はできています。
+上の表のほかの値も試してみてください。
+Cでは、`main`の先頭で一時的に関数を呼び、結果を`printf("%02x ", ...)`で表示して確かめます。
+2つの関数ができたら、残りはPUBLISHの組み立てです。
+
+## 実行する
+
+リポジトリのルートから、使う言語のディレクトリに移動して実行します。
+例の`pc-03`と`ws/03/hello`にある`03`は、両方とも自分のCoreS3のIDに置き換えてください。
+クライアントIDは、CoreS3の`cores3-<id>`と重ならないように`pc-<id>`にします。
+
+<Tabs syncKey="lang">
+<TabItem label="Python">
+
+```sh
+cd handout/python
+python3 template.py 192.168.50.2 1883 pc-03 ws/03/hello "hello from pc"
+```
+
+</TabItem>
+<TabItem label="C">
+
+```sh
+cd handout/c
+cc -std=c11 -Wall -Wextra -o client template.c
+./client 192.168.50.2 1883 pc-03 ws/03/hello "hello from pc"
+```
+
+</TabItem>
+<TabItem label="Go">
+
+```sh
+cd handout/go
+go run . 192.168.50.2 1883 pc-03 ws/03/hello "hello from pc"
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+```sh
+cd handout/rust
+cargo run -- 192.168.50.2 1883 pc-03 ws/03/hello "hello from pc"
+```
+
+</TabItem>
+</Tabs>
+
+CoreS3の画面のメッセージ欄に`ws/03/hello hello from pc`と表示されれば成功です。
+
+<Aside type="tip">
+  うまくいかないときは、Wiresharkで自分の送ったバイト列を見てください。
+  表示フィルタに`mqtt`を指定すると、Wiresharkがパケットを解釈して表示します。
+  解釈できないときは`tcp.port == 1883`で生のバイト列を確認します。
+</Aside>
+
+## CONNECTで送っているもの
+
+CONNECTは用意済みですが、何を送っているのかを確かめておきましょう。
+
+| 項目 | 値 | 意味 |
+| --- | --- | --- |
+| プロトコル名 | `MQTT` | MQTTの接続であることを示す |
+| プロトコルレベル | `4` | MQTT 3.1.1を表す |
+| 接続フラグ | `02` | [Clean Session](glossary:Clean%20Session)。前回の接続の状態を引き継がない |
+| [Keep Alive](glossary:Keep%20Alive) | `60` | 60秒以内に何かを送ることをブローカーに約束する |
+| クライアントID | `pc-03` | ブローカーがクライアントを見分けるための名前 |
+
+同じクライアントIDで別の接続が来ると、ブローカーは古いほうの接続を切ります。
+CoreS3は`cores3-<id>`というクライアントIDを使っているので、PCでは重ならない`pc-<id>`を使います。
+
+ブローカーはCONNECTに対してCONNACKを返します。
+CONNACKの4バイト目のリターンコードが0なら接続成功です。
+
+## 期待するバイト列
+
+クライアントIDが`pc-03`、トピックが`ws/03/hello`、メッセージが`hi`のときは、次のバイト列になります。
+
+```mermaid
+packet
+title CONNECT
+0-7: "10"
+8-15: "11（残り17）"
+16-31: "00 04（長さ4）"
+32-63: "MQTT"
+64-71: "04（3.1.1）"
+72-79: "02（Clean）"
+80-95: "00 3c（Keep Alive 60秒）"
+96-111: "00 05（長さ5）"
+112-151: "pc-03"
+```
+
+```text
+CONNECT     10 11 00 04 4d 51 54 54 04 02 00 3c 00 05 70 63 2d 30 33
+PUBLISH     30 0f 00 0b 77 73 2f 30 33 2f 68 65 6c 6c 6f 68 69
+DISCONNECT  e0 00
+```
+
+![解答のプログラムが送ったCONNECTをWiresharkで開いた画面。バイト列が10 11 00 04 4d 51 54 54から始まっている](../../../assets/wireshark/connect.png)
+
+解答のプログラムが送ったCONNECTをWiresharkで開いた画面です。
+右のバイト列の`0030`の行の途中から、上のCONNECTと同じ`10 11 00 04 4d 51 54 54 ...`が並んでいます。
+自分のプログラムでも、同じ場所に同じバイト列が並ぶか確かめてみてください。
+この画面は講師のMacで自分自身に送ったものなので、2行目が`Null/Loopback`になっています。Wi-Fiでキャプチャすると、ここは`Ethernet II`になります。
+
+## 解答
+
+<Tabs syncKey="lang">
+<TabItem label="Python">
+
+<details>
+<summary>ここを開くとPythonの解答が表示されます。</summary>
+
+<Code code={pySolution} lang="python" title="handout/python/solution.py" />
+</details>
+
+</TabItem>
+<TabItem label="C">
+
+<details>
+<summary>ここを開くとCの解答が表示されます。</summary>
+
+<Code code={cSolution} lang="c" title="handout/c/solution.c" />
+</details>
+
+</TabItem>
+<TabItem label="Go">
+
+<details>
+<summary>ここを開くとGoの解答が表示されます。</summary>
+
+<Code code={goSolution} lang="go" title="handout/go/main.go" />
+</details>
+
+</TabItem>
+<TabItem label="Rust">
+
+<details>
+<summary>ここを開くとRustの解答が表示されます。</summary>
+
+<Code code={rustSolution} lang="rust" title="handout/rust/src/main.rs" />
+</details>
+
+</TabItem>
+</Tabs>
+
+## 発展課題
+
+- 114バイトと115バイトのメッセージを送り、Remaining Lengthが1バイトから2バイトに変わることをWiresharkで確認する
+- QoS 1のPUBLISHを送り、PUBACKを受け取るまで待ちます。[パケットID](glossary:パケットID)が必要です
+- SUBSCRIBEを実装し、ほかの人のCoreS3のタッチ（`ws/+/touch`）を受け取る

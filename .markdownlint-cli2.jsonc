@@ -2,8 +2,14 @@
   "config": {
     "default": true,
     "MD013": false,
+    "MD024": {
+      "siblings_only": true
+    },
+    "MD046": {
+      "style": "fenced"
+    },
     "MD033": {
-      "allowed_elements": ["details", "summary"]
+      "allowed_elements": ["Aside", "Code", "TabItem", "Tabs", "details", "summary"]
     }
   },
   "globs": ["**/*.{md,mdx}"],

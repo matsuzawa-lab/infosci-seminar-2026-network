@@ -6,7 +6,7 @@ pub const DEVICE_ID: &str = env!("DEVICE_ID");
 /// MQTTのクライアントID。
 pub const CLIENT_ID: &str = concat!("cores3-", env!("DEVICE_ID"));
 
-/// 接続状態をretainで載せるトピック。Willメッセージもここに送られる。
+/// 接続状態をretainで送るトピック。Willメッセージもここに送られる。
 pub const STATUS_TOPIC: &str = concat!("ws/", env!("DEVICE_ID"), "/status");
 
 /// タッチした座標を送るトピック。

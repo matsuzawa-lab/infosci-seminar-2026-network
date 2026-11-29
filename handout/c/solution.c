@@ -1,5 +1,5 @@
 /*
- * MQTT 3.1.1のCONNECTとPUBLISHを生のTCPソケットで送るクライアント（解答例）。
+ * MQTT 3.1.1のCONNECTとPUBLISHをRawなTCPソケットで送るクライアント（解答例）。
  *
  * ビルド: cc -std=c11 -Wall -Wextra -o client solution.c
  *         (Windows: clang -std=c11 -Wall -Wextra -o client.exe solution.c -lws2_32)
@@ -87,8 +87,8 @@ static size_t encode_string(const char *value, uint8_t *out) {
 }
 
 /*
- * 固定ヘッダ（パケット種別とRemaining Length）を付けてパケットにする。
- * 戻り値: パケットのバイト数。失敗したら0。
+ * 固定ヘッダ（制御パケットの種類とRemaining Length）を付けて制御パケットにする。
+ * 戻り値: 制御パケットのバイト数。失敗したら0。
  */
 static size_t build_packet(uint8_t packet_type, const uint8_t *body, size_t body_len,
                            uint8_t *out) {
@@ -103,7 +103,7 @@ static size_t build_packet(uint8_t packet_type, const uint8_t *body, size_t body
     return 1 + rl_len + body_len;
 }
 
-/* CONNECTパケットを組み立てる。戻り値: パケットのバイト数。失敗したら0。 */
+/* CONNECTの制御パケットを組み立てる。戻り値: 制御パケットのバイト数。失敗したら0。 */
 static size_t build_connect(const char *client_id, uint8_t *out) {
     static uint8_t body[MAX_BODY_SIZE];
     if (strlen(client_id) + 12 > sizeof body) {
@@ -125,9 +125,9 @@ static size_t build_connect(const char *client_id, uint8_t *out) {
 }
 
 /*
- * QoS 0のPUBLISHパケットを組み立てる。
+ * QoS 0のPUBLISHの制御パケットを組み立てる。
  * 可変ヘッダはトピック名（長さ付き文字列）だけで、ペイロードはメッセージのバイト列そのもの。
- * 戻り値: パケットのバイト数。失敗したら0。
+ * 戻り値: 制御パケットのバイト数。失敗したら0。
  */
 static size_t build_publish(const char *topic, const char *message, uint8_t *out) {
     static uint8_t body[MAX_BODY_SIZE];

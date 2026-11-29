@@ -1,4 +1,4 @@
-"""MQTT 3.1.1のCONNECTとPUBLISHを生のTCPソケットで送るクライアント（解答例）。
+"""MQTT 3.1.1のCONNECTとPUBLISHをRawなTCPソケットで送るクライアント（解答例）。
 
 使い方: python solution.py <host> <port> <client-id> <topic> <message>
 """
@@ -60,12 +60,12 @@ def encode_string(value: str) -> bytes:
 
 
 def build_packet(packet_type: int, body: bytes) -> bytes:
-    """固定ヘッダ（パケット種別とRemaining Length）を付けてパケットにする。"""
+    """固定ヘッダ（制御パケットの種類とRemaining Length）を付けて制御パケットにする。"""
     return bytes([packet_type]) + encode_remaining_length(len(body)) + body
 
 
 def build_connect(client_id: str) -> bytes:
-    """CONNECTパケットを組み立てる。"""
+    """CONNECTの制御パケットを組み立てる。"""
     variable_header = (
         encode_string("MQTT")
         + bytes([PROTOCOL_LEVEL, CONNECT_FLAG_CLEAN_SESSION])
@@ -76,7 +76,7 @@ def build_connect(client_id: str) -> bytes:
 
 
 def build_publish(topic: str, message: str) -> bytes:
-    """QoS 0のPUBLISHパケットを組み立てる。
+    """QoS 0のPUBLISHの制御パケットを組み立てる。
 
     可変ヘッダはトピック名（長さ付き文字列）だけで、ペイロードはメッセージのバイト列そのもの。
     """
@@ -84,12 +84,12 @@ def build_publish(topic: str, message: str) -> bytes:
 
 
 def build_disconnect() -> bytes:
-    """DISCONNECTパケットを組み立てる。"""
+    """DISCONNECTの制御パケットを組み立てる。"""
     return build_packet(PACKET_DISCONNECT, b"")
 
 
 def recv_exact(sock: socket.socket, size: int) -> bytes:
-    """ちょうどsizeバイト受信する。"""
+    """指定したバイト数がそろうまで受信を繰り返す。"""
     buf = bytearray()
     while len(buf) < size:
         chunk = sock.recv(size - len(buf))

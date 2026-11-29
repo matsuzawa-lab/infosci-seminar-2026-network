@@ -1,4 +1,4 @@
-"""テスト用の最小限のMQTTブローカー。1接続だけ受け付け、届いたパケットを記録する。"""
+"""テスト用の最小限のMQTTブローカー。1接続だけ受け付け、届いた制御パケットを記録する。"""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ TIMEOUT_SECONDS = 10
 
 
 class FakeBroker:
-    """CONNECTにCONNACKを返し、DISCONNECTか切断まで受信したパケットを記録する。"""
+    """CONNECTにCONNACKを返し、DISCONNECTか切断まで受信した制御パケットを記録する。"""
 
     def __init__(self, return_code: int = 0) -> None:
         """127.0.0.1の空いているポートで待ち受ける。"""

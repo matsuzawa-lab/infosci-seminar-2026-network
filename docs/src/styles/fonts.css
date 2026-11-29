@@ -1,0 +1,20 @@
+@font-face {
+  font-family: "PlemolJP";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/plemoljp/PlemolJP-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "PlemolJP";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/plemoljp/PlemolJP-Bold.woff2") format("woff2");
+}
+
+:root {
+  --sl-font: "IBM Plex Sans JP", sans-serif;
+  --sl-font-mono: "PlemolJP", monospace;
+}

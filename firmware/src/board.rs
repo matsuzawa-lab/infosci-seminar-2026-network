@@ -1,7 +1,7 @@
 //! CoreS3の電源IC（AXP2101）とI/Oエキスパンダ（AW9523B）の初期化。
 //!
-//! LCDのバックライトは AXP2101 の DLDO1、LCDのリセットは AW9523B の P1_1 につながっている。
-//! 値は M5GFX の CoreS3 向け初期化処理に合わせている。
+//! LCDのバックライトはAXP2101のDLDO1、LCDのリセットはAW9523BのP1_1につながっている。
+//! 値はM5GFXのCoreS3向け初期化処理に合わせている。
 
 use embassy_time::Timer;
 use embedded_hal_async::i2c::I2c;

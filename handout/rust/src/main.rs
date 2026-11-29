@@ -1,4 +1,4 @@
-//! MQTT 3.1.1のCONNECTとPUBLISHを生のTCPソケットで送るクライアント（解答例）。
+//! MQTT 3.1.1のCONNECTとPUBLISHをRawなTCPソケットで送るクライアント（解答例）。
 //!
 //! 使い方: `cargo run -- <host> <port> <client-id> <topic> <message>`
 
@@ -65,7 +65,7 @@ fn encode_string(value: &str) -> io::Result<Vec<u8>> {
     Ok(out)
 }
 
-/// 固定ヘッダ（パケット種別とRemaining Length）を付けてパケットにする。
+/// 固定ヘッダ（制御パケットの種類とRemaining Length）を付けて制御パケットにする。
 fn build_packet(packet_type: u8, body: &[u8]) -> io::Result<Vec<u8>> {
     let mut packet = vec![packet_type];
     packet.extend(encode_remaining_length(body.len())?);
@@ -73,7 +73,7 @@ fn build_packet(packet_type: u8, body: &[u8]) -> io::Result<Vec<u8>> {
     Ok(packet)
 }
 
-/// CONNECTパケットを組み立てる。
+/// CONNECTの制御パケットを組み立てる。
 fn build_connect(client_id: &str) -> io::Result<Vec<u8>> {
     let mut body = encode_string("MQTT")?;
     body.extend([PROTOCOL_LEVEL, CONNECT_FLAG_CLEAN_SESSION]);
@@ -82,7 +82,7 @@ fn build_connect(client_id: &str) -> io::Result<Vec<u8>> {
     build_packet(PACKET_CONNECT, &body)
 }
 
-/// QoS 0のPUBLISHパケットを組み立てる。
+/// QoS 0のPUBLISHの制御パケットを組み立てる。
 ///
 /// 可変ヘッダはトピック名（長さ付き文字列）だけで、ペイロードはメッセージのバイト列そのもの。
 fn build_publish(topic: &str, message: &str) -> io::Result<Vec<u8>> {

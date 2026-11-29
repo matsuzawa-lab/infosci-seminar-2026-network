@@ -1,0 +1,43 @@
+.sl-markdown-content .glossary-term {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+  cursor: help;
+}
+
+.glossary-popover {
+  max-width: min(28rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  box-shadow: var(--sl-shadow-lg);
+  font-size: var(--sl-text-sm);
+  line-height: 1.7;
+}
+
+.glossary-popover::backdrop {
+  background: rgb(0 0 0 / 0.2);
+}
+
+.glossary-popover > strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: var(--sl-text-base);
+}
+
+.glossary-popover > span {
+  display: block;
+}
+
+.glossary-popover > a {
+  display: block;
+  margin-top: 0.75rem;
+}

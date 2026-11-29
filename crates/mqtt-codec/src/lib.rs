@@ -1,6 +1,6 @@
-//! ファームで使う最小限のMQTT 3.1.1のエンコーダとデコーダ。
+//! ファームウェアで使う最小限のMQTT 3.1.1のエンコーダとデコーダ。
 //!
-//! `no_std`で、呼び出し側が用意したバッファにパケットを書き込む。
+//! `no_std`で動き、呼び出し側が用意したバッファに制御パケットを書き込む。
 //! ハンズオンで学生が書くクライアントと同じバイト列を組み立てている。
 
 #![no_std]
@@ -37,18 +37,18 @@ pub enum Error {
     RemainingLengthTooLarge,
     /// Remaining Lengthが5バイト以上続いている。
     MalformedRemainingLength,
-    /// パケットの中身が仕様と合わない。
+    /// 制御パケットの中身が仕様と合わない。
     MalformedPacket,
     /// トピック名がUTF-8ではない。
     InvalidUtf8,
 }
 
-/// サービス品質。ファームではQoS 0と1だけを使う。
+/// サービス品質。ファームウェアではQoS 0と1だけを使う。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QoS {
-    /// 最大1回（確認応答なし）。
+    /// 高々1回（確認応答なし）。
     AtMostOnce = 0,
-    /// 最低1回（PUBACKで確認）。
+    /// 少なくとも1回（PUBACKで確認）。
     AtLeastOnce = 1,
 }
 
@@ -65,7 +65,7 @@ pub struct Will<'a> {
     pub retain: bool,
 }
 
-/// CONNECTパケットの内容。
+/// CONNECTの制御パケットの内容。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Connect<'a> {
     /// クライアントID。
@@ -78,7 +78,7 @@ pub struct Connect<'a> {
     pub will: Option<Will<'a>>,
 }
 
-/// 送信するPUBLISHパケットの内容。
+/// 送信するPUBLISHの制御パケットの内容。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Publish<'a> {
     /// トピック名。
@@ -93,7 +93,7 @@ pub struct Publish<'a> {
     pub packet_id: u16,
 }
 
-/// 受信したパケット。
+/// 受信した制御パケット。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Packet<'a> {
     /// CONNACK。
@@ -130,7 +130,7 @@ pub enum Packet<'a> {
     },
     /// PINGRESP。
     PingResp,
-    /// ファームでは扱わない種類のパケット。
+    /// ファームウェアでは扱わない種類の制御パケット。
     Other {
         /// 固定ヘッダの1バイト目。
         header: u8,
@@ -241,7 +241,7 @@ const fn string_len(value: &[u8]) -> usize {
     2 + value.len()
 }
 
-/// CONNECTパケットを書き込み、バイト数を返す。
+/// CONNECTの制御パケットを書き込み、バイト数を返す。
 ///
 /// # Errors
 ///
@@ -274,7 +274,7 @@ pub fn encode_connect(buf: &mut [u8], connect: &Connect<'_>) -> Result<usize, Er
     Ok(w.pos)
 }
 
-/// PUBLISHパケットを書き込み、バイト数を返す。
+/// PUBLISHの制御パケットを書き込み、バイト数を返す。
 ///
 /// # Errors
 ///
@@ -298,7 +298,7 @@ pub fn encode_publish(buf: &mut [u8], publish: &Publish<'_>) -> Result<usize, Er
     Ok(w.pos)
 }
 
-/// トピックフィルタを1つだけ含むSUBSCRIBEパケットを書き込み、バイト数を返す。
+/// トピックフィルタを1つだけ含むSUBSCRIBEの制御パケットを書き込み、バイト数を返す。
 ///
 /// # Errors
 ///
@@ -318,7 +318,7 @@ pub fn encode_subscribe(
     Ok(w.pos)
 }
 
-/// PUBACKパケットを書き込み、バイト数を返す。
+/// PUBACKの制御パケットを書き込み、バイト数を返す。
 ///
 /// # Errors
 ///
@@ -330,7 +330,7 @@ pub fn encode_puback(buf: &mut [u8], packet_id: u16) -> Result<usize, Error> {
     Ok(w.pos)
 }
 
-/// PINGREQパケットを書き込み、バイト数を返す。
+/// PINGREQの制御パケットを書き込み、バイト数を返す。
 ///
 /// # Errors
 ///
@@ -341,7 +341,7 @@ pub fn encode_pingreq(buf: &mut [u8]) -> Result<usize, Error> {
     Ok(w.pos)
 }
 
-/// DISCONNECTパケットを書き込み、バイト数を返す。
+/// DISCONNECTの制御パケットを書き込み、バイト数を返す。
 ///
 /// # Errors
 ///
@@ -358,7 +358,7 @@ fn read_u16(bytes: &[u8], at: usize) -> Result<u16, Error> {
     Ok(u16::from_be_bytes([hi, lo]))
 }
 
-/// 固定ヘッダの1バイト目と、Remaining Length分の本体からパケットをデコードする。
+/// 固定ヘッダの1バイト目と、Remaining Length分の本体から制御パケットをデコードする。
 ///
 /// # Errors
 ///

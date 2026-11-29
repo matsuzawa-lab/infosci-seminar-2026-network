@@ -10,8 +10,13 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "0.4.10",
     "@astrojs/starlight": "^0.43.2",
+    "@fontsource/ibm-plex-sans-jp": "5.3.1",
     "astro": "^7.3.6",
+    "astro-mermaid": "2.2.1",
+    "github-slugger": "2.0.0",
+    "mermaid": "12.4.0",
     "sharp": "^0.35.3"
   },
   "devDependencies": {

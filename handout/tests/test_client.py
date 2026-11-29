@@ -13,9 +13,9 @@ from fake_broker import FakeBroker
 if TYPE_CHECKING:
     from pathlib import Path
 
-CLIENT_ID = "ws-03"
+CLIENT_ID = "pc-03"
 TOPIC = "ws/03/hello"
-EXPECTED_CONNECT = bytes.fromhex("10 11 0004 4d515454 04 02 003c 0005 77732d3033")
+EXPECTED_CONNECT = bytes.fromhex("10 11 0004 4d515454 04 02 003c 0005 70632d3033")
 EXPECTED_PUBLISH = bytes.fromhex("30 0f 000b 77732f30332f68656c6c6f 6869")
 EXPECTED_DISCONNECT = bytes.fromhex("e0 00")
 CONNACK_NOT_AUTHORIZED = 5
@@ -42,7 +42,7 @@ def test_publish(client_command: list[str]) -> None:
 
 
 def test_publish_long_message(client_command: list[str]) -> None:
-    """128バイト以上のパケットではRemaining Lengthが2バイトになる。"""
+    """128バイト以上の制御パケットではRemaining Lengthが2バイトになる。"""
     message = "x" * 200
     with FakeBroker() as broker:
         result = run_client(

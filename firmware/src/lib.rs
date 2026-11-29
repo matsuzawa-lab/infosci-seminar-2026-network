@@ -1,4 +1,4 @@
-//! M5Stack CoreS3用のハンズオン用ファーム。
+//! ハンズオンで使うM5Stack CoreS3のファームウェア。
 
 #![no_std]
 

@@ -1,2 +1,4 @@
 packages:
   - docs
+minimumReleaseAgeExclude:
+  - mermaid@12.4.0

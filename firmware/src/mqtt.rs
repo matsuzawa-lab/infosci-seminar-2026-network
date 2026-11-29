@@ -1,6 +1,6 @@
 //! ブローカーとのMQTTセッション。
 //!
-//! 接続するとWillメッセージ付きのCONNECTを送り、`ws/<id>/status`にretainで`online`を載せ、
+//! 接続するとWillメッセージ付きのCONNECTを送り、`ws/<id>/status`にretainで`online`を送り、
 //! `ws/<id>/#`をsubscribeする。そのあとは受信と送信を別々のループで回す。
 //! - 受信: PUBLISHを画面に表示し、PUBACKを数える
 //! - 送信: タッチをQoS 1でpublishし、Keep Aliveの半分の間隔でPINGREQを送る
@@ -77,7 +77,7 @@ where
     Ok(byte[0])
 }
 
-/// パケットを1つ読む。`frame`に入りきらないパケットは読み捨てて`Packet::Other`を返す。
+/// 制御パケットを1つ読む。`frame`に入りきらない制御パケットは読み捨てて`Packet::Other`を返す。
 async fn read_packet<'f, R>(reader: &mut R, frame: &'f mut [u8]) -> Result<Packet<'f>, SessionError>
 where
     R: Read<Error = embassy_net::tcp::Error>,
